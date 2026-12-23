@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "bun test --env-file=/dev/null ./skills/amap/tests/",
+    "amap:help": "bun --env-file=/dev/null skills/amap/scripts/amap.ts --help"
+  }
+}

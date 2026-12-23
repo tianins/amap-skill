@@ -1,0 +1,4 @@
+interface:
+  display_name: "高德地图出行助手"
+  short_description: "查路线、公交地铁、距离、打车估价与行程时间"
+  default_prompt: "用 $amap 查询高德地图，先核对有歧义的地点，再根据紧凑结果说明路线、耗时和费用。"
