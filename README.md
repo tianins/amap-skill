@@ -47,6 +47,7 @@ amap drive-route-address --origin-address 北京站 --destination-address '北�
 
 - `|` 分隔 1–5 个独立终点，不是途经点；多终点按输入顺序返回 `[{destination,result}, …]`，`raw` 同样逐项保留原始成功响应。
 - 名称只自动使用返回结果中唯一精确匹配的 POI。若查询 `人民公园` 时有多个候选，核对名称、区县和地址，请用户选定，再把选中项 `location` 原样用作 `--origin-address` 或 `--destination-address`。结构化地址可写 `address:北京市东城区东长安街16号`。见[示例](skills/amap/references/examples.md)。
+- 公交、地铁按乘车段列出上下车站和换乘。每条备选线路保留原名，给出终点方向 `direction` 和下一站 `next_stop`，方便上车前核对。环线或终点不明确时方向为 `null`，不拿下车站代替终点。见[逐段回答示例](skills/amap/references/examples.md)。
 - 路程单位米、耗时秒、费用元。驾车 `taxi_cost` 仅是出租车估算，**不是网约车报价**；缺失不估填。公交策略和出发时间仅用于规划，不承诺实际到达时间。
 
 ## 离线开发

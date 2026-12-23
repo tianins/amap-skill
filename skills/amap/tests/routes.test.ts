@@ -35,6 +35,50 @@ test("transit keeps transfers, stops, fare and alternatives; forwards only trans
   expect(text).not.toMatch(/polyline|noise|steps/);
 });
 
+test("each transit alternative and transfer keeps its own direction and next stop, raw stays intact", async () => {
+  const metro = "地铁1号线(市区线)(西城--东城(北广场))";
+  const reverse = "地铁1号线（市区线）（东城（北广场）--西城）";
+  const segment = (...buslines: object[]) => ({ bus: { buslines } });
+  const outbound = segment(
+    { ...line(metro), via_num: "2", duration: "320", via_stops: [{ name: "中街" }, { name: "南街" }] },
+    { ...line("快线(西城--北城)"), via_num: "0", via_stops: [] },
+  );
+  const transfer = segment({ ...line("2路(南城--西站（东门）)"), departure_stop: { name: "乙" }, arrival_stop: { name: "丙" }, via_num: 0 });
+  const inbound = segment({ ...line(reverse), departure_stop: { name: "乙" }, arrival_stop: { name: "甲" }, via_stops: [{ name: "南街" }] });
+  const payload = { status: "1", route: { transits: [{ segments: [outbound, transfer] }, { segments: [inbound] }] } };
+  const flags = { ...coords, ...cities };
+  const original = structuredClone(payload);
+  const result = await run("transit-route-coords", flags, payload).result;
+  expect(result).toMatchObject({ transits: [
+    { transfers: 1, rides: [
+      { buslines: [
+        { name: metro, direction: "东城(北广场)", next_stop: "中街", duration: "320", via_num: "2" },
+        { direction: "北城", next_stop: "乙" },
+      ] },
+      { buslines: [{ direction: "西站（东门）", next_stop: "丙" }] },
+    ] },
+    { transfers: 0, rides: [{ buslines: [{ name: reverse, direction: "西城", next_stop: "南街" }] }] },
+  ] });
+  expect(JSON.stringify(result)).not.toMatch(/via_stops|polyline|noise/);
+  expect(await run("transit-route-coords", { ...flags, format: "raw" }, payload).result).toEqual(original);
+});
+
+test("no guessed terminus on loops or next stop from missing, malformed or incomplete data", async () => {
+  const buslines = [
+    { ...line("环线(起点--起点)"), via_stops: [{ name: "东门" }] },
+    line("5路(总站--总站)"), line("3号线外环(甲--乙)"), line("快车(甲--乙--丙)"),
+    line("6路(甲--乙)(丙--丁)"), line("7路(支线(甲--乙))"), line("8路循环(甲--乙)"),
+    { ...line("7路(甲--乙"), via_num: "1", via_stops: [] },
+    { ...line("地铁1号线"), via_stops: [null, { name: "不能跳站" }] },
+    { name: [], arrival_stop: { name: [] }, via_num: 0 }, { ...line("9路"), via_num: "", via_stops: [] },
+  ];
+  const payload = { status: "1", route: { transits: [{ segments: [{ bus: { buslines } }] }] } };
+  const result = await run("transit-route-coords", { ...coords, ...cities }, payload).result;
+  expect(result).toMatchObject({ transits: [{ rides: [{ buslines: buslines.map((_, i) => ({
+    direction: null, next_stop: i === 0 ? "东门" : null,
+  })) }] }] });
+});
+
 test("drive requests all, preserves supplied taxi estimate only, raw keeps original payload", async () => {
   const { calls, result } = run("drive-route-coords", coords, drive);
   expect(await result).toEqual({ taxi_cost: "21.5", paths: [{ distance: "5000", duration: "800" }] });

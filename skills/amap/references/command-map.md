@@ -23,6 +23,7 @@
 - 每次路线请求一个起点，终点为 1–5 项，用 `|` 分隔并整体引用，共用终点城市。先解析全部端点，再按顺序分别请求（不传途经点）。失败即停止，不输出半份结果；单终点返回一个对象，多终点为 `[{destination,result}, …]`。`distance` 则相反：多起点 `--origins '经度,纬度|经度,纬度'` 到单终点。
 - 公交 `--strategy`：0 最快（服务默认）、1 经济、2 少换乘、3 少步行、5 不乘地铁。`--date YYYY-MM-DD` 和 `--time HH:mm` 为当地出发日期和 24 小时时间，未指定不传。起终城市同城也填两次，使用城市名或 citycode。
 - `compact` 默认取前 3 个 `paths` 或 `transits`、前 5 个 POI 或地理编码结果。`distance`、`walking_distance` 单位米，`duration` 秒，公交 `cost`、道路 `tolls` 和驾车 `taxi_cost` 单位元。`rides` 按乘车顺序，同段 `buslines` 为可选线路；`transfers` 按乘车段数减一。驾车请求 `extensions=all`，出租车费用以返回值为准，不能当网约车报价。见[高德路径规划文档](https://lbs.amap.com/api/webservice/guide/api/direction)。
+- `rides[].buslines[]` 保留线路原名 `name`、上车站 `departure_stop`、下车站 `arrival_stop` 及已返回的乘车耗时 `duration`（秒）。`direction` 取线路名中明确的「起点--终点」的终点，环线、缺失或歧义为 `null`。`next_stop` 取 `via_stops` 第一站；没有中间站且 `via_num` 明确为 0 时才用下车站，否则未知为 `null`。`via_num` 只数中间站，乘坐站数为有效的 `via_num` 加 1，缺失时不推算。
 - `raw` 仅返回最终成功接口的完整 JSON（多终点保存在各自 `result`），不返回中间解析请求。失败时只写 stderr；不要把错误当作查询结果。
 
 ## 退出码
